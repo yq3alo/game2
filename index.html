@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>スクロールカートゲーム</title>
+
+<style>
+body{
+margin:0;
+text-align:center;
+background:#87CEEB;
+font-family:sans-serif;
+}
+
+canvas{
+background:#333;
+border:4px solid black;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏎️ スクロールカートゲーム</h1>
+<p>← → で移動 / アイテムを集めよう！</p>
+
+<canvas id="game" width="600" height="400"></canvas>
+
+<script>
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+const audio=new AudioContext();
+
+function sound(freq){
+const osc=audio.createOscillator();
+const gain=audio.createGain();
+
+osc.frequency.value=freq;
+osc.type="square";
+
+osc.connect(gain);
+gain.connect(audio.destination);
+
+osc.start();
+
+gain.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+0.2);
+
+osc.stop(audio.currentTime+0.2);
+}
+
+let car={
+x:280,
+y:300,
+w:40,
+h:60
+};
+
+let score=0;
+
+let speed=3;
+
+let keys={};
+
+document.addEventListener("keydown",e=>{
+keys[e.key]=true;
+});
+
+document.addEventListener("keyup",e=>{
+keys[e.key]=false;
+});
+
+let items=[];
+
+function spawn(){
+
+let type=Math.random();
+
+let obj={
+x:Math.random()*560,
+y:-20,
+type:"coin"
+};
+
+if(type<0.6) obj.type="coin";
+else if(type<0.85) obj.type="banana";
+else obj.type="star";
+
+items.push(obj);
+
+}
+
+function hit(a,b){
+return(
+a.x < b.x+20 &&
+a.x+a.w > b.x &&
+a.y < b.y+20 &&
+a.y+a.h > b.y
+);
+}
+
+function update(){
+
+if(keys["ArrowLeft"]) car.x-=5;
+if(keys["ArrowRight"]) car.x+=5;
+
+if(car.x<0)car.x=0;
+if(car.x>560)car.x=560;
+
+for(let i=items.length-1;i>=0;i--){
+
+items[i].y+=speed;
+
+if(hit(car,items[i])){
+
+if(items[i].type=="coin"){
+score++;
+sound(800);
+}
+
+if(items[i].type=="banana"){
+score=Math.max(0,score-2);
+sound(200);
+}
+
+if(items[i].type=="star"){
+speed+=0.5;
+sound(1200);
+}
+
+items.splice(i,1);
+continue;
+
+}
+
+if(items[i].y>400){
+items.splice(i,1);
+}
+
+}
+
+if(Math.random()<0.03){
+spawn();
+}
+
+}
+
+let roadOffset=0;
+
+function draw(){
+
+ctx.clearRect(0,0,600,400);
+
+roadOffset+=speed;
+
+ctx.strokeStyle="white";
+ctx.setLineDash([20,20]);
+
+for(let y=-40;y<400;y+=40){
+
+ctx.beginPath();
+ctx.moveTo(300,y+(roadOffset%40));
+ctx.lineTo(300,y+20+(roadOffset%40));
+ctx.stroke();
+
+}
+
+ctx.setLineDash([]);
+
+ctx.fillStyle="red";
+ctx.fillRect(car.x,car.y,car.w,car.h);
+
+for(let obj of items){
+
+if(obj.type=="coin"){
+ctx.fillStyle="gold";
+}
+
+if(obj.type=="banana"){
+ctx.fillStyle="orange";
+}
+
+if(obj.type=="star"){
+ctx.fillStyle="yellow";
+}
+
+ctx.beginPath();
+ctx.arc(obj.x+10,obj.y+10,10,0,Math.PI*2);
+ctx.fill();
+
+}
+
+ctx.fillStyle="white";
+ctx.font="20px sans-serif";
+ctx.fillText("Score: "+score,10,30);
+
+}
+
+function loop(){
+
+update();
+draw();
+requestAnimationFrame(loop);
+
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
